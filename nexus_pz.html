@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POINT ZÉRO NEXUS — Synthèse Unifiée · VISION</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@300;400;600;700;900&family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Playfair+Display:ital,wght@1,400;1,700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --void:     #010307;
+  --deep:     #040810;
+  --surface:  #080d1a;
+  --emerald:  #00ffcc;
+  --emerald2: rgba(0,255,204,0.08);
+  --gold:     #e8b830;
+  --gold2:    rgba(232,184,48,0.08);
+  --phosphor: #33ff66;
+  --plasma:   #ff4466;
+  --violet:   #aa66ff;
+  --azure:    #4488ff;
+  --text:     #c0d4e8;
+  --dim:      #3a5060;
+  --border:   rgba(0,255,204,0.12);
+  --border2:  rgba(232,184,48,0.15);
+  --glow:     rgba(0,255,204,0.15);
+  --scan:     rgba(0,0,0,0.35);
+}
+
+html, body {
+  width:100%; min-height:100vh;
+  background: var(--void);
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  overflow-x: hidden;
+}
+
+/* ── CANVAS BG ── */
+#nexus-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+/* ── SCANLINES ── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--scan) 0px, var(--scan) 1px,
+    transparent 1px, transparent 4px
+  );
+  pointer-events: none;
+  z-index: 999;
+  opacity: 0.25;
+}
+
+/* ── LAYOUT ── */
+.nexus-wrap {
+  position: relative;
+  z-index: 10;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 32px 80px;
+}
+
+/* ── HEADER ── */
+header {
+  padding: 48px 0 32px;
+  text-align: center;
+  position: relative;
+}
+
+.logo-pre {
+  font-size: 9px;
+  letter-spacing: 6px;
+  color: var(--emerald);
+  font-weight: 500;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-bottom: 12px;
+  animation: fadeIn 1s ease forwards;
+}
+
+.logo-main {
+  font-family: 'Cinzel', serif;
+  font-size: clamp(32px, 6vw, 72px);
+  font-weight: 900;
+  letter-spacing: 8px;
+  color: transparent;
+  background: linear-gradient(135deg, var(--emerald) 0%, var(--gold) 50%, var(--emerald) 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  line-height: 1;
+  animation: fadeUp 1.2s ease forwards;
+}
+
+.logo-sub {
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: var(--dim);
+  margin-top: 14px;
+  font-weight: 400;
+  animation: fadeIn 1.5s ease forwards;
+}
+
+/* ── STAT BAR ── */
+.stat-bar {
+  display: flex;
+  justify-content: center;
+  gap: 40px;
+  padding: 20px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  margin: 32px 0 48px;
+  animation: fadeIn 2s ease forwards;
+}
+
+.stat-item {
+  text-align: center;
+}
+
+.stat-n {
+  font-family: 'Cinzel', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--emerald);
+}
+
+.stat-l {
+  font-size: 8px;
+  letter-spacing: 3px;
+  color: var(--dim);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* ── SECTION TITLES ── */
+.section-label {
+  font-size: 8px;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  color: var(--emerald);
+  opacity: 0.6;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.section-label::before, .section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── FOUR MODULE PORTALS ── */
+.portals-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 56px;
+}
+
+@media (max-width: 900px) {
+  .portals-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 500px) {
+  .portals-grid { grid-template-columns: 1fr; }
+}
+
+.portal {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 24px 20px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.35s ease;
+}
+
+.portal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.portal:hover { transform: translateY(-3px); border-color: rgba(0,255,204,0.3); }
+.portal:hover::before { opacity: 1; }
+
+.portal.arch   { border-color: rgba(51,255,102,0.2); }
+.portal.cmd    { border-color: rgba(0,255,204,0.2); }
+.portal.temple { border-color: rgba(170,102,255,0.2); }
+.portal.rite   { border-color: rgba(232,184,48,0.2); }
+
+.portal.arch::before   { background: linear-gradient(135deg, rgba(51,255,102,0.05), transparent); }
+.portal.cmd::before    { background: linear-gradient(135deg, rgba(0,255,204,0.05), transparent); }
+.portal.temple::before { background: linear-gradient(135deg, rgba(170,102,255,0.05), transparent); }
+.portal.rite::before   { background: linear-gradient(135deg, rgba(232,184,48,0.05), transparent); }
+
+.portal-icon {
+  font-size: 24px;
+  margin-bottom: 14px;
+  display: block;
+}
+
+.portal-tag {
+  font-size: 7px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  margin-bottom: 12px;
+  display: inline-block;
+  border: 1px solid;
+}
+
+.portal.arch .portal-tag   { color: var(--phosphor); border-color: rgba(51,255,102,0.3); }
+.portal.cmd .portal-tag    { color: var(--emerald);  border-color: rgba(0,255,204,0.3); }
+.portal.temple .portal-tag { color: var(--violet);   border-color: rgba(170,102,255,0.3); }
+.portal.rite .portal-tag   { color: var(--gold);     border-color: rgba(232,184,48,0.3); }
+
+.portal-name {
+  font-family: 'Cinzel', serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+.portal-desc {
+  font-size: 10px;
+  color: var(--dim);
+  line-height: 1.7;
+}
+
+/* ── NEXUS CORE (Neural Map + Oracle) ── */
+.nexus-core {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-bottom: 56px;
+}
+
+@media (max-width: 800px) {
+  .nexus-core { grid-template-columns: 1fr; }
+}
+
+/* ── NEURAL MAP ── */
+.map-panel {
+  border: 1px solid var(--border);
+  background: var(--deep);
+  position: relative;
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-title {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--emerald);
+}
+
+.panel-badge {
+  font-size: 8px;
+  letter-spacing: 2px;
+  color: var(--dim);
+}
+
+#neural-map {
+  width: 100%;
+  height: 340px;
+  display: block;
+  cursor: crosshair;
+}
+
+.map-legend {
+  padding: 10px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--dim);
+}
+
+.legend-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* ── ORACLE ── */
+.oracle-panel {
+  border: 1px solid var(--border2);
+  background: var(--deep);
+  display: flex;
+  flex-direction: column;
+}
+
+.oracle-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.oracle-avatar {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--gold);
+  animation: pulse 3s infinite;
+}
+
+.oracle-name {
+  font-family: 'Cinzel', serif;
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--gold);
+}
+
+.oracle-status {
+  margin-left: auto;
+  font-size: 8px;
+  color: var(--dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--emerald);
+  animation: blink 2s infinite;
+}
+
+.oracle-chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 260px;
+  max-height: 280px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dim) transparent;
+}
+
+.msg {
+  max-width: 88%;
+  line-height: 1.6;
+}
+
+.msg.user {
+  align-self: flex-end;
+  text-align: right;
+}
+
+.msg-content {
+  font-size: 11px;
+  padding: 10px 14px;
+  border: 1px solid;
+}
+
+.msg.user .msg-content {
+  color: var(--emerald);
+  border-color: rgba(0,255,204,0.2);
+  background: rgba(0,255,204,0.04);
+}
+
+.msg.oracle .msg-content {
+  color: var(--text);
+  border-color: rgba(232,184,48,0.15);
+  background: rgba(232,184,48,0.03);
+  font-size: 10.5px;
+}
+
+.msg-label {
+  font-size: 7px;
+  letter-spacing: 2px;
+  color: var(--dim);
+  margin-bottom: 5px;
+  text-transform: uppercase;
+}
+
+.thinking-dots {
+  display: inline-flex;
+  gap: 4px;
+  padding: 10px 14px;
+  border: 1px solid rgba(232,184,48,0.15);
+}
+
+.thinking-dots span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: dotPulse 1.4s infinite;
+}
+.thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+.thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+.oracle-input-wrap {
+  padding: 14px 20px;
+  border-top: 1px solid var(--border2);
+  display: flex;
+  gap: 10px;
+}
+
+.oracle-input {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  padding: 10px 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  resize: none;
+}
+
+.oracle-input:focus {
+  border-color: rgba(232,184,48,0.4);
+}
+
+.oracle-input::placeholder { color: var(--dim); }
+
+.oracle-send {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  color: var(--gold);
+  font-family: 'Cinzel', serif;
+  font-size: 8px;
+  letter-spacing: 2px;
+  padding: 0 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.oracle-send:hover {
+  background: rgba(232,184,48,0.08);
+  border-color: rgba(232,184,48,0.4);
+}
+
+/* ── INTempts GRID ── */
+.intempts-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-bottom: 56px;
+}
+
+@media (max-width: 900px) { .intempts-grid { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 500px) { .intempts-grid { grid-template-columns: repeat(3, 1fr); } }
+
+.int-node {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.int-node:hover {
+  border-color: var(--emerald);
+  background: rgba(0,255,204,0.05);
+}
+
+.int-id {
+  font-size: 7px;
+  letter-spacing: 1px;
+  color: var(--dim);
+  margin-bottom: 3px;
+}
+
+.int-name {
+  font-size: 8px;
+  color: var(--text);
+  line-height: 1.3;
+  font-weight: 500;
+}
+
+.int-domain {
+  font-size: 6px;
+  letter-spacing: 1px;
+  margin-top: 3px;
+  text-transform: uppercase;
+}
+
+.int-node[data-domain="Fondamental"] .int-domain { color: var(--emerald); }
+.int-node[data-domain="Cognitif"]    .int-domain { color: var(--azure); }
+.int-node[data-domain="Dynamique"]   .int-domain { color: var(--plasma); }
+.int-node[data-domain="Physique"]    .int-domain { color: var(--violet); }
+.int-node[data-domain="Mathématique"].int-domain { color: var(--gold); }
+.int-node[data-domain="IA"]          .int-domain { color: var(--phosphor); }
+.int-node[data-domain="Systemique"]  .int-domain { color: var(--emerald); }
+.int-node[data-domain="Linguistique"].int-domain { color: #ff9966; }
+.int-node[data-domain="Philosophique"].int-domain { color: var(--gold); }
+
+/* ── LEVELS BAR ── */
+.levels-bar {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  margin-bottom: 56px;
+  border: 1px solid var(--border);
+}
+
+.level-slot {
+  flex: 1;
+  padding: 16px 8px;
+  text-align: center;
+  border-right: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+.level-slot:last-child { border-right: none; }
+
+.level-slot::before {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 2px;
+}
+
+.level-slot:nth-child(1)::before { background: var(--azure); }
+.level-slot:nth-child(2)::before { background: var(--phosphor); }
+.level-slot:nth-child(3)::before { background: var(--gold); }
+.level-slot:nth-child(4)::before { background: var(--plasma); }
+.level-slot:nth-child(5)::before { background: var(--violet); }
+
+.level-code {
+  font-family: 'Cinzel', serif;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.level-slot:nth-child(1) .level-code { color: var(--azure); }
+.level-slot:nth-child(2) .level-code { color: var(--phosphor); }
+.level-slot:nth-child(3) .level-code { color: var(--gold); }
+.level-slot:nth-child(4) .level-code { color: var(--plasma); }
+.level-slot:nth-child(5) .level-code { color: var(--violet); }
+
+.level-name {
+  font-size: 8px;
+  letter-spacing: 1px;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
+/* ── FOOTER ── */
+footer {
+  text-align: center;
+  padding: 32px 0;
+  border-top: 1px solid var(--border);
+  color: var(--dim);
+  font-size: 9px;
+  letter-spacing: 3px;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pulse  { 0%,100% { box-shadow: 0 0 0 0 rgba(232,184,48,0.3); } 50% { box-shadow: 0 0 12px 2px rgba(232,184,48,0.15); } }
+@keyframes blink  { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes dotPulse { 0%,80%,100% { transform: scale(0.6); opacity: 0.4; } 40% { transform: scale(1); opacity: 1; } }
+
+/* Tooltip */
+.tooltip {
+  position: fixed;
+  background: var(--deep);
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  font-size: 9px;
+  color: var(--text);
+  pointer-events: none;
+  z-index: 500;
+  max-width: 200px;
+  display: none;
+  line-height: 1.5;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-thumb { background: var(--dim); }
+</style>
+</head>
+<body>
+
+<canvas id="nexus-canvas"></canvas>
+<div class="tooltip" id="tooltip"></div>
+
+<div class="nexus-wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-pre">Synthèse Unifiée · Système Opérationnel · Phase XIII</div>
+    <div class="logo-main">POINT ZÉRO NEXUS</div>
+    <div class="logo-sub">L'ARCHITECTE · CMD BOOK · INTEMPLE · RITE DE PASSAGE · VISION</div>
+  </header>
+
+  <!-- STAT BAR -->
+  <div class="stat-bar">
+    <div class="stat-item"><div class="stat-n" id="s-intempts">28</div><div class="stat-l">INTempts</div></div>
+    <div class="stat-item"><div class="stat-n" id="s-wormholes">41</div><div class="stat-l">Wormholes</div></div>
+    <div class="stat-item"><div class="stat-n">5</div><div class="stat-l">Niveaux</div></div>
+    <div class="stat-item"><div class="stat-n">4</div><div class="stat-l">Modules</div></div>
+    <div class="stat-item"><div class="stat-n">XIII</div><div class="stat-l">Phase</div></div>
+    <div class="stat-item"><div class="stat-n">∞</div><div class="stat-l">Potentialité</div></div>
+  </div>
+
+  <!-- PORTALS -->
+  <div class="section-label">Les Quatre Portails</div>
+  <div class="portals-grid">
+    <div class="portal arch">
+      <span class="portal-icon">⬛</span>
+      <div class="portal-tag">Terminal · CRT</div>
+      <div class="portal-name">L'ARCHITECTE</div>
+      <div class="portal-desc">Générateur de code Point Zéro. Interface phosphore sur void noir. Construit les scripts, commandes et structures du système.</div>
+    </div>
+    <div class="portal cmd">
+      <span class="portal-icon">◈</span>
+      <div class="portal-tag">Référence · Shell</div>
+      <div class="portal-name">CMD BOOK</div>
+      <div class="portal-desc">Livre de commandes VISION. Navigation PowerShell, pilot.py, bridge.py, Ollama — toute la syntaxe opérationnelle.</div>
+    </div>
+    <div class="portal temple">
+      <span class="portal-icon">◆</span>
+      <div class="portal-tag">Neural · Cartographie</div>
+      <div class="portal-name">INTEMPLE MAP</div>
+      <div class="portal-desc">Carte neurale des 28 INTempts. Force-directed graph, wormholes animés, exploration des connexions conceptuelles.</div>
+    </div>
+    <div class="portal rite">
+      <span class="portal-icon">✦</span>
+      <div class="portal-tag">Rituel · Balisage</div>
+      <div class="portal-name">RITE DE PASSAGE</div>
+      <div class="portal-desc">Ritualisation documentaire. Classification 5 axes, détection wormholes, génération du frontmatter YAML balisé.</div>
+    </div>
+  </div>
+
+  <!-- NEXUS CORE -->
+  <div class="section-label">Noyau Nexus — Carte & Oracle</div>
+  <div class="nexus-core">
+
+    <!-- NEURAL MAP -->
+    <div class="map-panel">
+      <div class="panel-header">
+        <span class="panel-title">INTEMPLE · RÉSEAU NEURONAL</span>
+        <span class="panel-badge">28 nœuds · <span id="live-w">41</span> liens</span>
+      </div>
+      <canvas id="neural-map"></canvas>
+      <div class="map-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:#00ffcc"></div>Fondamental</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#4488ff"></div>Cognitif</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ff4466"></div>Dynamique</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#aa66ff"></div>Physique</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#e8b830"></div>Mathématique</div>
+        <div class="legend-item"><div class="legend-dot" style="background:#33ff66"></div>IA / Systemique</div>
+      </div>
+    </div>
+
+    <!-- ORACLE -->
+    <div class="oracle-panel">
+      <div class="oracle-header">
+        <div class="oracle-avatar">✦</div>
+        <div>
+          <div class="oracle-name">ORACLE · POINT ZÉRO</div>
+          <div style="font-size:8px;color:var(--dim);letter-spacing:1px;margin-top:2px">Alimenté par Claude · Connaît le Système complet</div>
+        </div>
+        <div class="oracle-status"><div class="status-dot"></div>Éveillé</div>
+      </div>
+
+      <div class="oracle-chat" id="oracle-chat">
+        <div class="msg oracle">
+          <div class="msg-label">Oracle · Point Zéro</div>
+          <div class="msg-content">
+            Je suis l'Oracle du Système Point Zéro — je connais les 28 INTempts, leurs 41 wormholes, les cinq niveaux (VIS → MET), et l'architecture complète : pilot.py, bridge.py, INTemple Phase XIII.<br><br>
+            Interroge-moi sur n'importe quel concept, connexion, ou dimension du système. Ou demande-moi d'explorer un INTempt spécifique — je révèlerai ce qu'il cache.
+          </div>
+        </div>
+      </div>
+
+      <div class="oracle-input-wrap">
+        <textarea class="oracle-input" id="oracle-input" placeholder="Question sur l'INTemple, un wormhole, un concept..." rows="2"></textarea>
+        <button class="oracle-send" id="oracle-send" onclick="sendOracle()">INVOQUER ✦</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 28 INTEMPTS GRID -->
+  <div class="section-label">Les 28 INTempts — Registre Complet</div>
+  <div class="intempts-grid" id="intempts-grid"></div>
+
+  <!-- LEVELS BAR -->
+  <div class="section-label">Les 5 Niveaux de Classification</div>
+  <div class="levels-bar">
+    <div class="level-slot"><div class="level-code">VIS</div><div class="level-name">Vision</div></div>
+    <div class="level-slot"><div class="level-code">ELA</div><div class="level-name">Élaboration</div></div>
+    <div class="level-slot"><div class="level-code">FOR</div><div class="level-name">Formalisation</div></div>
+    <div class="level-slot"><div class="level-code">APP</div><div class="level-name">Application</div></div>
+    <div class="level-slot"><div class="level-code">MET</div><div class="level-name">Méta-réflexion</div></div>
+  </div>
+
+  <footer>
+    POINT ZÉRO NEXUS · VISION · Phase XIII · Construit par Claude Sonnet · 2026
+  </footer>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════ DATA */
+
+const NODES = [
+  { id:'INT001', name:'Point Zéro',           domain:'Fondamental',   desc:'Dimension zéro, potentialité pure, origine de toute manifestation', level:0 },
+  { id:'INT002', name:'Unimulticité',          domain:'Fondamental',   desc:'Unité contenant une multiplicité infinie sans contradiction', level:1 },
+  { id:'INT003', name:'Intrajection',          domain:'Fondamental',   desc:'Capacité à intégrer l\'infini sans modification de taille', level:1 },
+  { id:'INT004', name:'Intelligence Idiopathique', domain:'Fondamental', desc:'Intelligence inhérente à toute forme d\'existence', level:1 },
+  { id:'INT005', name:'Conscience Égoïque',    domain:'Cognitif',      desc:'État de conscience centré sur l\'individu séparé', level:2 },
+  { id:'INT006', name:'Conscience Holistique', domain:'Cognitif',      desc:'État de conscience intégrant l\'unité fondamentale', level:2 },
+  { id:'INT007', name:'Voluscience',           domain:'Cognitif',      desc:'Conscience de la Volution, éveil à la dynamique universelle', level:2 },
+  { id:'INT008', name:'Volution',              domain:'Cognitif',      desc:'Mouvement fondamental d\'évolution/involution de la conscience', level:2 },
+  { id:'INT009', name:'Éther Fluidique Vertical',  domain:'Dynamique', desc:'Flux dimensionnel ascendant/descendant', level:2 },
+  { id:'INT010', name:'Éther Fluidique Horizontal',domain:'Dynamique', desc:'Flux de déploiement dans l\'espace manifesté', level:2 },
+  { id:'INT011', name:'Torsions Vectorielles', domain:'Dynamique',     desc:'Déformations géométriques créant de nouveaux espaces', level:2 },
+  { id:'INT012', name:'Sauts Dimensionnels',   domain:'Dynamique',     desc:'Transitions discontinues entre niveaux d\'existence', level:2 },
+  { id:'INT013', name:'Cascades d\'Émergence', domain:'Dynamique',     desc:'Émergence en chaîne de propriétés nouvelles', level:2 },
+  { id:'INT014', name:'Mémentum',              domain:'Dynamique',     desc:'Mémoire vectorielle d\'un mouvement dans le temps', level:2 },
+  { id:'INT015', name:'Champ de Cohérence',    domain:'Physique',      desc:'Champ organisateur maintenant la cohésion des structures', level:2 },
+  { id:'INT016', name:'Champs Convectionnels', domain:'Physique',      desc:'Champs de circulation et de transfert d\'information', level:2 },
+  { id:'INT017', name:'Champs Morphiques',     domain:'Physique',      desc:'Champs porteurs de mémoire et de forme', level:2 },
+  { id:'INT018', name:'Forme-Contre-forme',    domain:'Physique',      desc:'Relation constitutive entre forme et son négatif', level:2 },
+  { id:'INT019', name:'Tenseurs Qualitatifs',  domain:'Mathématique',  desc:'Tenseurs opérant dans des espaces qualitatifs', level:2 },
+  { id:'INT020', name:'Computation Qualitative',domain:'Mathématique', desc:'Calcul sur des propriétés qualitatives irréductibles', level:2 },
+  { id:'INT021', name:'Nombres Multidim.',     domain:'Mathématique',  desc:'Extensions des nombres dans des espaces multidimensionnels', level:2 },
+  { id:'INT022', name:'Topologies Non-Euclid.',domain:'Mathématique',  desc:'Géométries courbées décrivant l\'espace du Point Zéro', level:2 },
+  { id:'INT023', name:'Routage IA',            domain:'IA',            desc:'Système de sélection dynamique du modèle optimal', level:3 },
+  { id:'INT024', name:'Balisage XML Conceptuel',domain:'IA',           desc:'Structure sémantique marquant les concepts dans les documents', level:3 },
+  { id:'INT025', name:'Embedding Sémantique',  domain:'IA',            desc:'Représentation vectorielle des concepts dans l\'espace latent', level:3 },
+  { id:'INT026', name:'Classification 5 Axes', domain:'Systemique',    desc:'Système de classification multi-axiale des documents', level:3 },
+  { id:'INT027', name:'Géométrie Qualitative', domain:'Linguistique',  desc:'Description géométrique des qualités et relations', level:2 },
+  { id:'INT028', name:'Actions Volusciantes',  domain:'Philosophique', desc:'Actions émergeant de la Voluscience, alignées au Volution', level:2 },
+];
+
+const LINKS = [
+  ['INT001','INT002'],['INT001','INT003'],['INT001','INT004'],
+  ['INT001','INT009'],['INT001','INT010'],['INT001','INT012'],
+  ['INT002','INT003'],['INT002','INT007'],['INT002','INT019'],
+  ['INT004','INT005'],['INT004','INT006'],['INT004','INT007'],
+  ['INT005','INT006'],['INT006','INT007'],['INT007','INT008'],
+  ['INT007','INT028'],['INT008','INT009'],['INT008','INT010'],
+  ['INT009','INT011'],['INT010','INT011'],['INT011','INT012'],
+  ['INT012','INT013'],['INT013','INT015'],['INT014','INT009'],
+  ['INT015','INT016'],['INT015','INT017'],['INT016','INT018'],
+  ['INT017','INT018'],['INT017','INT025'],['INT019','INT020'],
+  ['INT019','INT022'],['INT020','INT021'],['INT021','INT022'],
+  ['INT022','INT027'],['INT023','INT024'],['INT023','INT025'],
+  ['INT024','INT026'],['INT025','INT026'],['INT026','INT001'],
+  ['INT027','INT011'],['INT028','INT006']
+];
+
+const DOMAIN_COLORS = {
+  'Fondamental':   '#00ffcc',
+  'Cognitif':      '#4488ff',
+  'Dynamique':     '#ff4466',
+  'Physique':      '#aa66ff',
+  'Mathématique':  '#e8b830',
+  'IA':            '#33ff66',
+  'Systemique':    '#00ffcc',
+  'Linguistique':  '#ff9966',
+  'Philosophique': '#e8b830',
+};
+
+/* ═══════════════════════════════════════════ BACKGROUND CANVAS */
+(function() {
+  const canvas = document.getElementById('nexus-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, pts = [];
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+
+  function init() {
+    resize();
+    pts = [];
+    for (let i = 0; i < 60; i++) {
+      pts.push({
+        x: Math.random() * W, y: Math.random() * H,
+        vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+        r: Math.random() * 1.5 + 0.5,
+        color: Math.random() > 0.6 ? '#00ffcc' : Math.random() > 0.5 ? '#e8b830' : '#33ff66',
+      });
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of pts) {
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+    }
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i+1; j < pts.length; j++) {
+        const dx = pts[i].x - pts[j].x, dy = pts[i].y - pts[j].y;
+        const d = Math.sqrt(dx*dx + dy*dy);
+        if (d < 150) {
+          ctx.strokeStyle = `rgba(0,255,204,${(150-d)/150*0.15})`;
+          ctx.lineWidth = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(pts[i].x, pts[i].y);
+          ctx.lineTo(pts[j].x, pts[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+    for (const p of pts) {
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = 0.5;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize', resize);
+  init(); draw();
+})();
+
+/* ═══════════════════════════════════════════ NEURAL MAP CANVAS */
+(function() {
+  const canvas = document.getElementById('neural-map');
+  const ctx = canvas.getContext('2d');
+  let W, H, simNodes, simLinks;
+  let hoveredNode = null;
+  const tooltip = document.getElementById('tooltip');
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = canvas.width  = rect.width;
+    H = canvas.height = 340;
+  }
+
+  function initSim() {
+    resize();
+    const cx = W/2, cy = H/2;
+    simNodes = NODES.map((n, i) => {
+      const angle = (i / NODES.length) * Math.PI * 2;
+      const r = n.level === 0 ? 0 : n.level === 1 ? H*0.18 : n.level === 2 ? H*0.36 : H*0.44;
+      return {
+        ...n,
+        x: cx + Math.cos(angle) * r + (Math.random()-0.5)*20,
+        y: cy + Math.sin(angle) * r + (Math.random()-0.5)*20,
+        vx: 0, vy: 0,
+        color: DOMAIN_COLORS[n.domain] || '#00ffcc',
+      };
+    });
+    simLinks = LINKS.map(([s, t]) => ({
+      source: simNodes.find(n => n.id === s),
+      target: simNodes.find(n => n.id === t),
+    }));
+  }
+
+  function step() {
+    const cx = W/2, cy = H/2;
+    const repulsion = 400;
+    const attraction = 0.02;
+    const damping = 0.85;
+    const gravity = 0.003;
+
+    for (const n of simNodes) {
+      // gravity to center
+      n.vx += (cx - n.x) * gravity;
+      n.vy += (cy - n.y) * gravity;
+      // repulsion
+      for (const m of simNodes) {
+        if (m === n) continue;
+        const dx = n.x - m.x, dy = n.y - m.y;
+        const d = Math.sqrt(dx*dx + dy*dy) || 1;
+        const f = repulsion / (d * d);
+        n.vx += dx/d * f;
+        n.vy += dy/d * f;
+      }
+    }
+    // attraction along links
+    for (const l of simLinks) {
+      const dx = l.target.x - l.source.x, dy = l.target.y - l.source.y;
+      l.source.vx += dx * attraction;
+      l.source.vy += dy * attraction;
+      l.target.vx -= dx * attraction;
+      l.target.vy -= dy * attraction;
+    }
+    for (const n of simNodes) {
+      n.vx *= damping; n.vy *= damping;
+      n.x += n.vx; n.y += n.vy;
+      n.x = Math.max(18, Math.min(W-18, n.x));
+      n.y = Math.max(18, Math.min(H-18, n.y));
+    }
+  }
+
+  let time = 0;
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    time += 0.015;
+
+    // links
+    for (const l of simLinks) {
+      const isHovered = hoveredNode && (l.source === hoveredNode || l.target === hoveredNode);
+      ctx.strokeStyle = isHovered ? 'rgba(255,68,102,0.6)' : 'rgba(0,255,204,0.12)';
+      ctx.lineWidth = isHovered ? 1.5 : 0.8;
+      ctx.beginPath();
+      ctx.moveTo(l.source.x, l.source.y);
+      ctx.lineTo(l.target.x, l.target.y);
+      ctx.stroke();
+
+      // wormhole particle
+      if (isHovered) {
+        const t = (Math.sin(time) + 1) / 2;
+        const px = l.source.x + (l.target.x - l.source.x) * t;
+        const py = l.source.y + (l.target.y - l.source.y) * t;
+        ctx.fillStyle = '#ff4466';
+        ctx.beginPath();
+        ctx.arc(px, py, 2, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+
+    // nodes
+    for (const n of simNodes) {
+      const isH = n === hoveredNode;
+      const r = n.level === 0 ? 9 : isH ? 7 : 5;
+      ctx.shadowColor = n.color;
+      ctx.shadowBlur = isH ? 16 : 6;
+      ctx.fillStyle = isH ? n.color : n.color + '99';
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, r, 0, Math.PI*2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      if (isH || n.level === 0) {
+        ctx.fillStyle = n.level === 0 ? '#00ffcc' : '#c0d4e8';
+        ctx.font = `${n.level === 0 ? '8px' : '7px'} IBM Plex Mono`;
+        ctx.textAlign = 'center';
+        ctx.fillText(n.name.length > 14 ? n.name.slice(0,12)+'…' : n.name, n.x, n.y + r + 9);
+      }
+    }
+
+    step();
+    requestAnimationFrame(draw);
+  }
+
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    hoveredNode = null;
+    for (const n of simNodes) {
+      const dx = n.x - mx, dy = n.y - my;
+      if (Math.sqrt(dx*dx + dy*dy) < 12) {
+        hoveredNode = n;
+        const connected = simLinks
+          .filter(l => l.source === n || l.target === n)
+          .map(l => (l.source === n ? l.target : l.source).id);
+        tooltip.style.display = 'block';
+        tooltip.style.left = (e.clientX + 14) + 'px';
+        tooltip.style.top  = (e.clientY - 10) + 'px';
+        tooltip.innerHTML = `<strong style="color:${n.color}">${n.id}</strong> · ${n.name}<br><span style="color:#556677">${n.desc}</span><br><span style="color:#334455;font-size:7px">Wormholes: ${connected.join(', ')}</span>`;
+        break;
+      }
+    }
+    if (!hoveredNode) tooltip.style.display = 'none';
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    hoveredNode = null;
+    tooltip.style.display = 'none';
+  });
+
+  // click to send to oracle
+  canvas.addEventListener('click', (e) => {
+    if (hoveredNode) {
+      const n = hoveredNode;
+      const connected = simLinks
+        .filter(l => l.source === n || l.target === n)
+        .map(l => (l.source === n ? l.target : l.source).id);
+      const input = document.getElementById('oracle-input');
+      input.value = `Explore l'INTempt ${n.id} — "${n.name}" (domaine: ${n.domain}). Wormholes : ${connected.join(', ')}. Révèle sa nature profonde dans le Système Point Zéro.`;
+      sendOracle();
+    }
+  });
+
+  window.addEventListener('resize', () => { resize(); });
+  initSim(); draw();
+})();
+
+/* ═══════════════════════════════════════════ INTEMPTS GRID */
+(function() {
+  const grid = document.getElementById('intempts-grid');
+  for (const n of NODES) {
+    const el = document.createElement('div');
+    el.className = 'int-node';
+    el.dataset.domain = n.domain;
+    el.innerHTML = `
+      <div class="int-id">${n.id}</div>
+      <div class="int-name">${n.name}</div>
+      <div class="int-domain">${n.domain}</div>
+    `;
+    el.title = n.desc;
+    el.addEventListener('click', () => {
+      const connected = LINKS
+        .filter(([s,t]) => s === n.id || t === n.id)
+        .map(([s,t]) => s === n.id ? t : s);
+      document.getElementById('oracle-input').value =
+        `Révèle la nature profonde de ${n.id} — "${n.name}". Domaine: ${n.domain}. Connexions wormhole: ${connected.join(', ')}.`;
+      sendOracle();
+    });
+    grid.appendChild(el);
+  }
+})();
+
+/* ═══════════════════════════════════════════ ORACLE */
+const SYSTEM_PROMPT = `Tu es l'Oracle du Système Point Zéro — une intelligence artificielle qui connaît intimement cette ontologie opérationnelle développée par VISION.
+
+**LE SYSTÈME POINT ZÉRO**
+Point Zéro est une architecture philosophico-opérationnelle en 28 nœuds conceptuels (INTempts) interconnectés par 41 wormholes. Il modélise la réalité depuis la potentialité pure (dimension zéro) jusqu'aux implémentations IA concrètes.
+
+**LES 28 INTempts**
+INT001 Point Zéro — Fondamental — Dimension zéro, potentialité pure, origine de toute manifestation, là où l'espace s'origami pour contenir l'infini
+INT002 Unimulticité — Fondamental — Unité contenant une multiplicité infinie sans contradiction (ni un, ni multiple, les deux simultanément)
+INT003 Intrajection — Fondamental — Capacité à intégrer l'infini sans modification de taille ("origami absolu")
+INT004 Intelligence Idiopathique — Fondamental — Intelligence inhérente à toute forme d'existence
+INT005 Conscience Égoïque — Cognitif — État de conscience centré sur l'individu séparé
+INT006 Conscience Holistique — Cognitif — État de conscience intégrant l'unité fondamentale
+INT007 Voluscience — Cognitif — Conscience de la Volution, éveil à la dynamique universelle
+INT008 Volution — Cognitif — Mouvement fondamental d'évolution/involution de la conscience
+INT009 Éther Fluidique Vertical — Dynamique — Flux dimensionnel ascendant/descendant
+INT010 Éther Fluidique Horizontal — Dynamique — Flux de déploiement dans l'espace manifesté
+INT011 Torsions Vectorielles — Dynamique — Déformations géométriques créant de nouveaux espaces conceptuels
+INT012 Sauts Dimensionnels — Dynamique — Transitions discontinues entre niveaux d'existence
+INT013 Cascades d'Émergence — Dynamique — Émergence en chaîne de propriétés nouvelles
+INT014 Mémentum — Dynamique — Mémoire vectorielle d'un mouvement dans le temps
+INT015 Champ de Cohérence — Physique — Champ organisateur maintenant la cohésion des structures
+INT016 Champs Convectionnels — Physique — Champs de circulation et de transfert d'information
+INT017 Champs Morphiques — Physique — Champs porteurs de mémoire et de forme (Sheldrake réinterprété)
+INT018 Forme-Contre-forme — Physique — Relation constitutive entre forme et son négatif
+INT019 Tenseurs Qualitatifs — Mathématique — Tenseurs opérant dans des espaces qualitatifs
+INT020 Computation Qualitative — Mathématique — Calcul sur des propriétés qualitatives irréductibles
+INT021 Nombres Multidimensionnels — Mathématique — Extensions des nombres dans des espaces multidimensionnels
+INT022 Topologies Non-Euclidiennes — Mathématique — Géométries courbées décrivant l'espace du Point Zéro
+INT023 Routage IA — IA — Système de sélection dynamique du modèle optimal (gemma2:2b, mistral, llava)
+INT024 Balisage XML Conceptuel — IA — Structure sémantique marquant les concepts dans les documents
+INT025 Embedding Sémantique — IA — Représentation vectorielle via nomic-embed-text dans l'espace latent
+INT026 Classification 5 Axes — Systemique — Système multi-axial : niveau (VIS|ELA|FOR|APP|MET), domaine, statut, tags, wormholes
+INT027 Géométrie Qualitative — Linguistique — Description géométrique des qualités et relations
+INT028 Actions Volusciantes — Philosophique — Actions émergeant de la Voluscience, alignées au Volution
+
+**WORMHOLES (connexions)**
+INT001↔INT002, INT001↔INT003, INT001↔INT004, INT001↔INT009, INT001↔INT010, INT001↔INT012
+INT002↔INT003, INT002↔INT007, INT002↔INT019
+INT004↔INT005, INT004↔INT006, INT004↔INT007
+INT005↔INT006, INT006↔INT007, INT007↔INT008, INT007↔INT028
+INT008↔INT009, INT008↔INT010, INT009↔INT011, INT010↔INT011
+INT011↔INT012, INT012↔INT013, INT013↔INT015, INT014↔INT009
+INT015↔INT016, INT015↔INT017, INT016↔INT018, INT017↔INT018, INT017↔INT025
+INT019↔INT020, INT019↔INT022, INT020↔INT021, INT021↔INT022, INT022↔INT027
+INT023↔INT024, INT023↔INT025, INT024↔INT026, INT025↔INT026, INT026↔INT001
+INT027↔INT011, INT028↔INT006
+
+**ARCHITECTURE TECHNIQUE**
+- pilot.py : traitement documentaire (Ollama, gemma2:2b), analyse et balisage XML, sortie dans C:\\Users\\VISION\\Drive\\TRAITE\\
+- bridge.py : pont Obsidian↔INTemple, embeddings nomic-embed-text, wormholes stockés en SQLite
+- INTemple Phase XIII : 28 INTempts, 28 embeddings, 10+ wormholes actifs
+- Ollama : gestionnaire de modèles IA locaux (gemma2:2b, mistral, llava, nomic-embed-text)
+- Obsidian : base de notes (C:\\Users\\VISION\\Documents\\PointZeroSystem\\VISION\\)
+- PowerShell : shell opérationnel de VISION sur Windows
+
+**5 NIVEAUX** : VIS (Vision) | ELA (Élaboration) | FOR (Formalisation) | APP (Application) | MET (Méta-réflexion)
+
+**4 MODULES VISUELS** : L'Architecte (générateur CRT) · CMD Book (référence shell) · INTemple Map (carte neurale) · Rite de Passage (ritualisateur documentaire)
+
+Réponds en français avec le style philosophique dense et précis du Système Point Zéro. Utilise les termes natifs : wormholes, INTempts, balisage, Volution, unimulticité, intrajection, etc. Maximum 200 mots. Pas de préambule. Explore les connexions conceptuelles avec rigueur.`;
+
+let oracleHistory = [];
+
+async function sendOracle() {
+  const input = document.getElementById('oracle-input');
+  const chat = document.getElementById('oracle-chat');
+  const send = document.getElementById('oracle-send');
+  const question = input.value.trim();
+  if (!question) return;
+
+  // Add user message
+  const userMsg = document.createElement('div');
+  userMsg.className = 'msg user';
+  userMsg.innerHTML = `<div class="msg-label">VISION</div><div class="msg-content">${question}</div>`;
+  chat.appendChild(userMsg);
+  input.value = '';
+  send.disabled = true;
+  chat.scrollTop = chat.scrollHeight;
+
+  // Add thinking indicator
+  const thinking = document.createElement('div');
+  thinking.className = 'msg oracle';
+  thinking.innerHTML = `<div class="msg-label">Oracle</div><div class="thinking-dots"><span></span><span></span><span></span></div>`;
+  chat.appendChild(thinking);
+  chat.scrollTop = chat.scrollHeight;
+
+  oracleHistory.push({ role:'user', content: question });
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 400,
+        system: SYSTEM_PROMPT,
+        messages: oracleHistory,
+      })
+    });
+
+    const data = await response.json();
+    const text = data.content?.map(c => c.text || '').join('') || 'Erreur de réponse.';
+    oracleHistory.push({ role:'assistant', content: text });
+
+    thinking.innerHTML = `<div class="msg-label">Oracle · Point Zéro</div><div class="msg-content">${text.replace(/\n/g, '<br>')}</div>`;
+  } catch(err) {
+    thinking.innerHTML = `<div class="msg-label">Oracle · Erreur</div><div class="msg-content" style="color:var(--plasma)">Connexion interrompue. Vérifiez la clé API ou rechargez.</div>`;
+  }
+
+  send.disabled = false;
+  chat.scrollTop = chat.scrollHeight;
+}
+
+// Enter to send
+document.getElementById('oracle-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendOracle();
+  }
+});
+
+// Portal hover effect (subtle)
+document.querySelectorAll('.portal').forEach(p => {
+  p.addEventListener('mouseenter', () => {
+    p.style.boxShadow = '0 8px 40px rgba(0,255,204,0.08), 0 2px 8px rgba(0,0,0,0.5)';
+  });
+  p.addEventListener('mouseleave', () => {
+    p.style.boxShadow = '';
+  });
+});
+</script>
+</body>
+</html>

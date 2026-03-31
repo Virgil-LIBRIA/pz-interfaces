@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>L'ARCHITECTE — Point Zéro Code Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg: #000000;
+  --phosphor: #e8f5e0;
+  --green: #33ff66;
+  --green-dim: #1a8833;
+  --green-ghost: rgba(51,255,102,0.06);
+  --red: #ff3333;
+  --red-dim: #882222;
+  --amber: #ffaa00;
+  --blue: #4488ff;
+  --comment: #557755;
+  --string: #88cc88;
+  --keyword: #aaddaa;
+  --number: #ffcc66;
+  --border: rgba(51,255,102,0.15);
+  --scanline: rgba(0,0,0,0.4);
+}
+
+html, body {
+  width:100%; height:100%;
+  background: var(--bg);
+  color: var(--phosphor);
+  font-family: 'Share Tech Mono', monospace;
+  overflow: hidden;
+  cursor: default;
+}
+
+/* ── CRT EFFECT ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--scanline) 0px,
+    var(--scanline) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.25;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.6) 100%);
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* ── LAYOUT ── */
+#app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100vh;
+  position: relative;
+  z-index: 10;
+}
+
+/* ── HEADER ── */
+#header {
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(0,10,0,0.8);
+}
+
+.sys-id {
+  font-family: 'Orbitron', monospace;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--green);
+  letter-spacing: 4px;
+  text-shadow: 0 0 12px var(--green);
+}
+
+.sys-sub {
+  font-size: 10px;
+  color: var(--green-dim);
+  letter-spacing: 3px;
+  margin-top: 3px;
+}
+
+.header-stats {
+  display: flex;
+  gap: 28px;
+  align-items: center;
+}
+
+.hstat {
+  text-align: right;
+}
+.hstat-val {
+  font-family: 'Orbitron', monospace;
+  font-size: 14px;
+  color: var(--green);
+  text-shadow: 0 0 8px rgba(51,255,102,0.4);
+}
+.hstat-label {
+  font-size: 8px;
+  color: var(--green-dim);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.online-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 10px var(--green);
+  animation: throb 1.5s ease-in-out infinite;
+}
+
+@keyframes throb {
+  0%,100% { opacity:1; box-shadow: 0 0 10px var(--green); }
+  50% { opacity:0.4; box-shadow: 0 0 3px var(--green); }
+}
+
+/* ── MAIN AREA ── */
+#workspace {
+  display: grid;
+  grid-template-columns: 340px 1fr 280px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Dividers */
+#workspace > * + * {
+  border-left: 1px solid var(--border);
+}
+
+/* ── LEFT PANEL: Request ── */
+#panel-request {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: rgba(0,8,0,0.5);
+}
+
+.panel-label {
+  font-family: 'Orbitron', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: var(--green-dim);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-label::before {
+  content: '>';
+  color: var(--green);
+  font-size: 11px;
+}
+
+.presets {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.preset-label {
+  font-size: 8px;
+  color: var(--green-dim);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.preset-btn {
+  background: none;
+  border: 1px solid rgba(51,255,102,0.12);
+  color: rgba(232,245,224,0.5);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 10px;
+  padding: 7px 10px;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: all 0.15s;
+  line-height: 1.4;
+  letter-spacing: 0.3px;
+}
+.preset-btn:hover {
+  border-color: var(--green);
+  color: var(--green);
+  background: var(--green-ghost);
+  text-shadow: 0 0 6px rgba(51,255,102,0.3);
+}
+
+.request-input-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 10px;
+}
+
+.request-textarea {
+  flex: 1;
+  background: rgba(0,20,0,0.4);
+  border: 1px solid rgba(51,255,102,0.15);
+  border-radius: 2px;
+  padding: 12px;
+  color: var(--phosphor);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  line-height: 1.7;
+  resize: none;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.request-textarea:focus {
+  border-color: rgba(51,255,102,0.4);
+  box-shadow: 0 0 10px rgba(51,255,102,0.05);
+}
+.request-textarea::placeholder { color: rgba(51,255,102,0.2); }
+
+.generate-btn {
+  background: var(--green);
+  border: none;
+  color: #000;
+  font-family: 'Orbitron', monospace;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 3px;
+  padding: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  box-shadow: 0 0 20px rgba(51,255,102,0.2);
+}
+.generate-btn:hover {
+  box-shadow: 0 0 40px rgba(51,255,102,0.5);
+  background: #55ff88;
+}
+.generate-btn:disabled {
+  background: var(--green-dim);
+  color: #000;
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ── CENTER PANEL: Code ── */
+#panel-code {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: rgba(0,5,0,0.7);
+}
+
+.code-header {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.code-filename {
+  font-family: 'Orbitron', monospace;
+  font-size: 9px;
+  color: var(--green);
+  letter-spacing: 2px;
+}
+
+.code-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.code-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--green-dim);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 9px;
+  padding: 3px 10px;
+  cursor: pointer;
+  letter-spacing: 2px;
+  transition: all 0.15s;
+  text-transform: uppercase;
+}
+.code-btn:hover { border-color: var(--green); color: var(--green); }
+.code-btn.active { background: var(--green); color: #000; border-color: var(--green); }
+
+#code-output {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  counter-reset: line;
+}
+#code-output::-webkit-scrollbar { width: 4px; }
+#code-output::-webkit-scrollbar-thumb { background: var(--green-dim); }
+
+.code-pre {
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--phosphor);
+  tab-size: 4;
+}
+
+/* Syntax highlighting */
+.k { color: var(--keyword); }       /* keywords */
+.s { color: var(--string); }        /* strings */
+.c { color: var(--comment); }       /* comments */
+.n { color: var(--number); }        /* numbers */
+.f { color: #aaddff; }              /* function names */
+.p { color: var(--amber); }         /* paths/important */
+.d { color: #ffddaa; }              /* def/class */
+
+.cursor-block {
+  display: inline-block;
+  width: 8px; height: 14px;
+  background: var(--green);
+  vertical-align: text-bottom;
+  animation: blink 0.8s step-end infinite;
+  box-shadow: 0 0 8px var(--green);
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ── RIGHT PANEL: Thinking + Deploy ── */
+#panel-right {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: rgba(0,8,0,0.5);
+}
+
+#thinking-area {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+#thinking-area::-webkit-scrollbar { width: 3px; }
+#thinking-area::-webkit-scrollbar-thumb { background: var(--green-dim); }
+
+.thought-line {
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: rgba(232,245,224,0.45);
+  margin-bottom: 4px;
+  padding-left: 10px;
+  border-left: 1px solid transparent;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.thought-line.visible { opacity: 1; }
+.thought-line.highlight {
+  border-left-color: var(--green-dim);
+  color: rgba(232,245,224,0.7);
+}
+.thought-line.warn {
+  border-left-color: var(--amber);
+  color: rgba(255,170,0,0.7);
+}
+.thought-line.path {
+  color: var(--green-dim);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+#deploy-section {
+  border-top: 1px solid var(--border);
+  padding: 12px;
+}
+
+.deploy-label {
+  font-family: 'Orbitron', monospace;
+  font-size: 8px;
+  letter-spacing: 3px;
+  color: var(--amber);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.deploy-label::before { content: '//'; color: var(--green-dim); }
+
+.deploy-cmd {
+  background: rgba(0,0,0,0.6);
+  border: 1px solid rgba(51,255,102,0.1);
+  border-radius: 2px;
+  padding: 9px 12px;
+  font-size: 10px;
+  color: rgba(232,245,224,0.6);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  line-height: 1.5;
+}
+.deploy-cmd:hover {
+  border-color: rgba(51,255,102,0.3);
+  color: var(--phosphor);
+  background: rgba(51,255,102,0.03);
+}
+.deploy-cmd .prompt { color: var(--green-dim); flex-shrink:0; }
+.deploy-cmd:hover .prompt { color: var(--green); }
+
+/* ── FOOTER ── */
+#footer {
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(0,10,0,0.9);
+  border-top: 1px solid var(--border);
+}
+
+.footer-status {
+  font-size: 10px;
+  color: var(--green-dim);
+  letter-spacing: 2px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.progress-bar {
+  width: 120px;
+  height: 2px;
+  background: rgba(51,255,102,0.1);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  width: 0;
+  transition: width 0.3s ease;
+}
+
+.footer-right {
+  font-size: 10px;
+  color: rgba(51,255,102,0.2);
+  letter-spacing: 2px;
+}
+
+/* ── EMPTY STATE ── */
+#empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 16px;
+  opacity: 0.25;
+}
+
+.empty-icon {
+  font-size: 48px;
+  color: var(--green-dim);
+}
+
+.empty-text {
+  font-family: 'Orbitron', monospace;
+  font-size: 10px;
+  letter-spacing: 4px;
+  color: var(--green-dim);
+  text-transform: uppercase;
+}
+
+/* ── GLITCH ── */
+@keyframes glitch {
+  0%,90%,100% { transform: translateX(0); opacity:1; }
+  92% { transform: translateX(-2px); clip-path: inset(0 0 60% 0); opacity:0.8; }
+  94% { transform: translateX(2px); clip-path: inset(40% 0 0 0); opacity:0.8; }
+  96% { transform: translateX(0); opacity:1; }
+}
+
+.sys-id { animation: glitch 8s ease-in-out infinite; }
+
+/* Line numbers */
+.line-num {
+  color: rgba(51,255,102,0.15);
+  user-select: none;
+  margin-right: 16px;
+  font-size: 11px;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ═══ HEADER ═══ -->
+<div id="header">
+  <div>
+    <div class="sys-id">L'ARCHITECTE</div>
+    <div class="sys-sub">POINT ZÉRO CODE GENERATOR · VISION SYSTEM</div>
+  </div>
+  <div class="header-stats">
+    <div class="hstat"><div class="hstat-val">3.14</div><div class="hstat-label">Python</div></div>
+    <div class="hstat"><div class="hstat-val">28</div><div class="hstat-label">INTempts</div></div>
+    <div class="hstat"><div class="hstat-val">gemma2:2b</div><div class="hstat-label">Modèle actif</div></div>
+    <div class="online-dot" title="Système actif"></div>
+  </div>
+</div>
+
+<!-- ═══ WORKSPACE ═══ -->
+<div id="workspace">
+
+  <!-- LEFT: Request panel -->
+  <div id="panel-request">
+    <div class="panel-label">Requête</div>
+
+    <div class="presets">
+      <div class="preset-label">// Opérations rapides</div>
+      <button class="preset-btn" onclick="loadPreset(0)">Vérifier les doublons dans bridge.py avant d'indexer</button>
+      <button class="preset-btn" onclick="loadPreset(1)">Augmenter le timeout de pilot.py à 300s pour qwen2.5</button>
+      <button class="preset-btn" onclick="loadPreset(2)">Script de recherche sémantique dans INTemple par similarité cosinus</button>
+      <button class="preset-btn" onclick="loadPreset(3)">Exporter tous les INTempts en JSON structuré</button>
+      <button class="preset-btn" onclick="loadPreset(4)">Script de backup automatique de la base INTemple Phase13</button>
+    </div>
+
+    <div class="request-input-wrap">
+      <textarea class="request-textarea" id="req-input"
+        placeholder="// Décrivez en français ce que vous voulez construire...&#10;&#10;Exemples:&#10;- Corriger un bug&#10;- Ajouter une fonctionnalité&#10;- Créer un nouveau script&#10;- Optimiser le pipeline"></textarea>
+      <button class="generate-btn" id="gen-btn" onclick="generate()">
+        ▶ GÉNÉRER LE CODE
+      </button>
+    </div>
+  </div>
+
+  <!-- CENTER: Code output -->
+  <div id="panel-code">
+    <div class="code-header">
+      <div class="code-filename" id="code-filename">// EN ATTENTE</div>
+      <div class="code-actions">
+        <button class="code-btn" id="btn-copy" onclick="copyCode()" style="display:none">COPIER</button>
+        <button class="code-btn" id="btn-save" onclick="downloadCode()" style="display:none">SAUVER .PY</button>
+      </div>
+    </div>
+    <div id="code-output">
+      <div id="empty-state">
+        <div class="empty-icon">⬡</div>
+        <div class="empty-text">Système prêt</div>
+        <div style="font-size:10px;color:rgba(51,255,102,0.15);letter-spacing:1px">Sélectionnez une opération ou écrivez votre requête</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Thinking + Deploy -->
+  <div id="panel-right">
+    <div class="panel-label">Analyse système</div>
+    <div id="thinking-area">
+      <div class="thought-line visible" style="color:rgba(51,255,102,0.2)">// Système initialisé</div>
+      <div class="thought-line visible path">C:\Users\VISION\pilot.py</div>
+      <div class="thought-line visible path">C:\Users\VISION\bridge.py</div>
+      <div class="thought-line visible path">C:\INTemple\Phase13\intemple_phase13.db</div>
+      <div class="thought-line visible" style="color:rgba(51,255,102,0.2)">// Python 3.14 · gemma2:2b actif</div>
+      <div class="thought-line visible" style="color:rgba(51,255,102,0.2)">// En attente de requête...</div>
+    </div>
+
+    <div id="deploy-section">
+      <div class="deploy-label">Déploiement</div>
+      <div id="deploy-cmds">
+        <div style="font-size:10px;color:rgba(51,255,102,0.2);padding:4px 0">
+          // Les commandes PowerShell apparaîtront ici après génération
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /workspace -->
+
+<!-- ═══ FOOTER ═══ -->
+<div id="footer">
+  <div class="footer-status">
+    <div class="online-dot" style="width:5px;height:5px"></div>
+    <span id="status-text">STANDBY</span>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+  </div>
+  <div class="footer-right">
+    C:\Users\VISION · claude-sonnet-4 · Point Zéro System
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<script>
+/* ═══════════════════════ PRESETS */
+const PRESETS = [
+  `Ajouter dans bridge.py une vérification qui empêche de réindexer un document déjà présent dans la base INTemple Phase13 (vérification par nom de fichier).`,
+
+  `Dans pilot.py, augmenter le timeout Ollama de 120 secondes à 300 secondes pour les modèles qwen2.5, et garder 120s pour gemma2:2b. Adapter le CONFIG selon le modèle choisi.`,
+
+  `Créer un nouveau script search_intemple.py qui prend un texte en argument, génère son embedding avec nomic-embed-text via Ollama, et retourne les 5 INTempts les plus similaires par similarité cosinus depuis la base SQLite.`,
+
+  `Créer export_intempts.py qui exporte tous les INTempts de la base Phase13 en un fichier JSON structuré avec id, nom, domaine, description, embedding et wormholes. Sauvegarder dans C:\\INTemple\\exports\\.`,
+
+  `Créer backup_intemple.py qui copie automatiquement la base intemple_phase13.db dans un dossier backup avec timestamp, et conserve seulement les 10 derniers backups.`
+];
+
+function loadPreset(i) {
+  document.getElementById('req-input').value = PRESETS[i];
+  document.getElementById('req-input').focus();
+}
+
+/* ═══════════════════════ STATE */
+let generatedCode = '';
+let isGenerating = false;
+let currentFilename = '';
+
+/* ═══════════════════════ UI HELPERS */
+function setStatus(text, pct=0) {
+  document.getElementById('status-text').textContent = text;
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function addThought(text, type='') {
+  const area = document.getElementById('thinking-area');
+  const div = document.createElement('div');
+  div.className = `thought-line ${type}`;
+  div.textContent = text;
+  area.appendChild(div);
+  requestAnimationFrame(() => div.classList.add('visible'));
+  area.scrollTop = area.scrollHeight;
+}
+
+function clearThoughts() {
+  const area = document.getElementById('thinking-area');
+  area.innerHTML = '';
+}
+
+function setFilename(name) {
+  currentFilename = name;
+  document.getElementById('code-filename').textContent = `// ${name}`;
+}
+
+/* ═══════════════════════ SYNTAX HIGHLIGHT */
+function highlightPython(code) {
+  const keywords = ['import','from','def','class','return','if','else','elif','for','while','in','not','and','or','True','False','None','with','as','try','except','finally','raise','pass','break','continue','lambda','yield','async','await','global','nonlocal'];
+  const builtins = ['print','len','open','str','int','float','list','dict','tuple','set','range','enumerate','zip','map','filter','sorted','reversed','type','isinstance','hasattr','getattr','setattr'];
+
+  let result = '';
+  const lines = code.split('\n');
+
+  lines.forEach((line, idx) => {
+    const lineNum = String(idx + 1).padStart(3, ' ');
+    result += `<span class="line-num">${lineNum}</span>`;
+
+    // Comments
+    if (line.trim().startsWith('#')) {
+      result += `<span class="c">${escHtml(line)}</span>\n`;
+      return;
+    }
+
+    // Simple tokenization
+    let processed = escHtml(line);
+
+    // Strings (simple)
+    processed = processed.replace(/(&#x27;[^&#x27;]*&#x27;|&quot;[^&quot;]*&quot;)/g, '<span class="s">$1</span>');
+
+    // f-strings and triple quotes won't be perfect but that's ok
+    processed = processed.replace(/(&quot;&quot;&quot;.*?&quot;&quot;&quot;)/gs, '<span class="s">$1</span>');
+
+    // Keywords
+    keywords.forEach(kw => {
+      const re = new RegExp(`\\b(${kw})\\b`, 'g');
+      processed = processed.replace(re, '<span class="k">$1</span>');
+    });
+
+    // Function defs
+    processed = processed.replace(/\b(def|class)\s+(\w+)/g, '<span class="k">$1</span> <span class="d">$2</span>');
+
+    // Paths (C:\...)
+    processed = processed.replace(/(C:\\[^\s,&"'<>]+)/g, '<span class="p">$1</span>');
+
+    // Numbers
+    processed = processed.replace(/\b(\d+\.?\d*)\b/g, '<span class="n">$1</span>');
+
+    result += processed + '\n';
+  });
+
+  return result;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');
+}
+
+/* ═══════════════════════ STREAMING CODE RENDER */
+async function streamCode(code) {
+  const output = document.getElementById('code-output');
+  output.innerHTML = '<pre class="code-pre" id="code-pre"></pre>';
+  const pre = document.getElementById('code-pre');
+
+  generatedCode = code;
+  let displayed = '';
+
+  for (let i = 0; i <= code.length; i++) {
+    displayed = code.slice(0, i);
+
+    // Update every 3 chars for speed
+    if (i % 3 === 0 || i === code.length) {
+      pre.innerHTML = highlightPython(displayed) + (i < code.length ? '<span class="cursor-block"></span>' : '');
+      output.scrollTop = output.scrollHeight;
+    }
+
+    // Variable speed: faster for comments/blanks
+    const ch = code[i];
+    const delay = ch === '\n' ? 2 : 1;
+    await sleep(delay);
+  }
+
+  // Show action buttons
+  document.getElementById('btn-copy').style.display = 'inline-block';
+  document.getElementById('btn-save').style.display = 'inline-block';
+}
+
+/* ═══════════════════════ DEPLOY COMMANDS */
+function renderDeploy(filename, extraCmds = []) {
+  const cmds = [
+    `cd C:\\Users\\VISION`,
+    `Copy-Item "${filename}" "C:\\Users\\VISION\\${filename}" -Force`,
+    `python "C:\\Users\\VISION\\${filename}" --help`,
+    ...extraCmds
+  ];
+
+  const container = document.getElementById('deploy-cmds');
+  container.innerHTML = '';
+
+  cmds.forEach((cmd, i) => {
+    const div = document.createElement('div');
+    div.className = 'deploy-cmd';
+    div.innerHTML = `<span class="prompt">PS&gt;</span><span>${escHtml(cmd)}</span>`;
+    div.title = 'Cliquer pour copier';
+    div.onclick = () => {
+      navigator.clipboard.writeText(cmd);
+      div.style.borderColor = 'var(--green)';
+      div.style.color = 'var(--green)';
+      setTimeout(() => {
+        div.style.borderColor = '';
+        div.style.color = '';
+      }, 1200);
+    };
+    container.appendChild(div);
+  });
+}
+
+/* ═══════════════════════ MAIN GENERATE */
+const SYSTEM_PROMPT = `Tu es L'ARCHITECTE — un générateur de code Python expert qui connaît parfaitement le Système Point Zéro de VISION.
+
+ENVIRONNEMENT EXACT :
+- OS: Windows 11, PowerShell
+- Python: C:\\Users\\VISION\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe (accessible via "python")
+- pilot.py: C:\\Users\\VISION\\pilot.py
+- bridge.py: C:\\Users\\VISION\\bridge.py  
+- Base SQLite: C:\\INTemple\\Phase13\\intemple_phase13.db
+- Vault Obsidian: C:\\Users\\VISION\\Documents\\PointZeroSystem\\VISION\\
+- Dossier TRAITE: C:\\Users\\VISION\\Drive\\TRAITE\\
+
+SCHÉMA BASE INTEMPLE Phase13 :
+Table intempts: id TEXT, nom TEXT, domaine TEXT, description TEXT, niveau TEXT, type TEXT, statut TEXT, concepts_cles TEXT, chemin_fichier TEXT, date_creation TEXT
+Table embeddings: intempt_id TEXT, vecteur BLOB (numpy array float32, dim 768 via nomic-embed-text)
+Table wormholes: source_id TEXT, target_id TEXT, force TEXT, raison TEXT
+
+MODÈLES OLLAMA (http://localhost:11434) :
+- gemma2:2b : docs courts, timeout 120s
+- qwen2.5:7b-instruct-q5_K_M : docs longs, timeout 300s  
+- nomic-embed-text : embeddings dim 768
+
+CONFIG pilot.py actuel :
+CONFIG = {
+    "ollama_url": "http://localhost:11434",
+    "ollama_model": "gemma2:2b",
+    "output_dir": "C:\\\\Users\\\\VISION\\\\Drive\\\\TRAITE",
+    "obsidian_vault": "C:\\\\Users\\\\VISION\\\\Documents\\\\PointZeroSystem\\\\VISION",
+    "timeout": 120
+}
+
+RÈGLES DE CODE :
+1. Code Python 3.14 fonctionnel et prêt à déployer immédiatement
+2. Gestion des erreurs complète (try/except)
+3. Encodage: toujours utf-8 explicite
+4. Chemins Windows avec doubles backslashes dans les strings
+5. Commentaires en français
+6. Le code DOIT fonctionner tel quel sur la machine VISION
+7. Si tu modifies un fichier existant, fournis le fichier COMPLET modifié
+8. Commence directement par le code, pas d'explication avant
+
+RÉPONDS UNIQUEMENT avec le code Python. Rien d'autre. Pas de markdown, pas d'explication, pas de \`\`\`. Juste le code Python pur qui commence par un commentaire # descriptif.`;
+
+async function generate() {
+  const request = document.getElementById('req-input').value.trim();
+  if (!request || isGenerating) return;
+
+  isGenerating = true;
+  document.getElementById('gen-btn').disabled = true;
+
+  // Clear
+  clearThoughts();
+  document.getElementById('code-output').innerHTML = '';
+  document.getElementById('btn-copy').style.display = 'none';
+  document.getElementById('btn-save').style.display = 'none';
+  document.getElementById('deploy-cmds').innerHTML = '';
+
+  setStatus('ANALYSE...', 10);
+
+  // Thinking sequence
+  addThought('// Analyse de la requête...', 'highlight');
+  await sleep(300);
+  addThought(`Requête: "${request.slice(0,50)}${request.length>50?'…':''}"`, '');
+  await sleep(200);
+  addThought('// Chargement du contexte système...', '');
+  await sleep(300);
+  addThought('C:\\Users\\VISION\\pilot.py → chargé', 'path');
+  await sleep(150);
+  addThought('C:\\Users\\VISION\\bridge.py → chargé', 'path');
+  await sleep(150);
+  addThought('C:\\INTemple\\Phase13\\intemple_phase13.db → accessible', 'path');
+  await sleep(200);
+
+  // Determine filename
+  let filename = 'nouveau_script.py';
+  const req_lower = request.toLowerCase();
+  if (req_lower.includes('bridge')) filename = 'bridge.py';
+  else if (req_lower.includes('pilot')) filename = 'pilot.py';
+  else if (req_lower.includes('search') || req_lower.includes('recherche')) filename = 'search_intemple.py';
+  else if (req_lower.includes('export')) filename = 'export_intempts.py';
+  else if (req_lower.includes('backup')) filename = 'backup_intemple.py';
+  else if (req_lower.includes('timeout')) filename = 'pilot.py';
+  else if (req_lower.includes('doublon')) filename = 'bridge.py';
+
+  setFilename(filename);
+
+  addThought(`// Fichier cible: ${filename}`, 'highlight');
+  await sleep(200);
+  addThought('// Invocation de L\'Architecte...', 'warn');
+
+  setStatus('GÉNÉRATION EN COURS...', 30);
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: request }]
+      })
+    });
+
+    const data = await response.json();
+    let code = data.content?.map(b => b.text||'').join('') || '# Erreur: pas de réponse';
+
+    // Strip any accidental markdown
+    code = code.replace(/^```python\s*/,'').replace(/^```\s*/,'').replace(/\s*```$/,'').trim();
+
+    setStatus('COMPILATION...', 70);
+
+    addThought('// Code reçu — ' + code.split('\n').length + ' lignes', 'highlight');
+    await sleep(200);
+
+    const imports = (code.match(/^import |^from /gm) || []).length;
+    addThought(`// ${imports} imports détectés`, '');
+
+    const funcs = (code.match(/^def |^    def /gm) || []).length;
+    if (funcs > 0) addThought(`// ${funcs} fonctions définies`, '');
+
+    if (code.includes('sqlite3')) addThought('// Accès SQLite: INTemple Phase13', 'path');
+    if (code.includes('ollama')) addThought('// Appels Ollama API: localhost:11434', 'path');
+    if (code.includes('nomic')) addThought('// Embedding: nomic-embed-text', 'path');
+    if (code.includes('subprocess')) addThought('// Processus système: détecté', 'warn');
+
+    await sleep(300);
+    addThought('// Écriture du code...', 'highlight');
+
+    setStatus('ÉCRITURE...', 85);
+    await streamCode(code);
+
+    setStatus('PRÊT', 100);
+    addThought('// ✓ Code généré et prêt au déploiement', 'highlight');
+
+    // Deploy commands
+    const extraCmds = [];
+    if (filename.includes('search')) extraCmds.push(`python "C:\\Users\\VISION\\${filename}" "concept à rechercher"`);
+    if (filename.includes('export')) extraCmds.push(`python "C:\\Users\\VISION\\${filename}"`);
+    if (filename.includes('backup')) extraCmds.push(`python "C:\\Users\\VISION\\${filename}"`);
+    renderDeploy(filename, extraCmds);
+
+  } catch(err) {
+    setStatus('ERREUR', 0);
+    addThought(`// ERREUR: ${err.message}`, 'warn');
+    document.getElementById('code-output').innerHTML = `<div style="padding:20px;color:var(--red);font-size:12px">// Erreur: ${err.message}</div>`;
+  }
+
+  isGenerating = false;
+  document.getElementById('gen-btn').disabled = false;
+  document.getElementById('gen-btn').textContent = '▶ RÉGÉNÉRER';
+}
+
+/* ═══════════════════════ COPY / DOWNLOAD */
+function copyCode() {
+  navigator.clipboard.writeText(generatedCode);
+  const btn = document.getElementById('btn-copy');
+  btn.textContent = 'COPIÉ ✓';
+  btn.classList.add('active');
+  setTimeout(() => {
+    btn.textContent = 'COPIER';
+    btn.classList.remove('active');
+  }, 1800);
+}
+
+function downloadCode() {
+  const blob = new Blob([generatedCode], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = currentFilename || 'script.py';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ═══════════════════════ UTILS */
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ═══════════════════════ KEYBOARD */
+document.getElementById('req-input').addEventListener('keydown', e => {
+  if ((e.ctrlKey||e.metaKey) && e.key==='Enter') {
+    e.preventDefault();
+    generate();
+  }
+});
+</script>
+</body>
+</html>
